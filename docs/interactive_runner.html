@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Running-Follower Blimp 跑步跟随飞行机器人 · 3D 拆解与追跑演示</title>
+  <title>户外跑步伴随机器人（递水 + 前飞探路）3D 交互拆解与仿真</title>
   <style>
     :root { --bg: #070b13; --card: #111827; --border: #253248; --fg: #f1f5f9; --muted: #94a3b8; --primary: #10b981; }
     * { box-sizing: border-box; }
@@ -15,7 +15,7 @@
     .stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #060911; }
     canvas { display: block; width: 100%; height: auto; }
     .hud-tl { position: absolute; top: 12px; left: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: rgba(0,0,0,0.62); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 6px 10px; font-size: 12px; }
-    .hud-tr { position: absolute; top: 12px; right: 12px; width: 256px; background: rgba(0,0,0,0.65); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.5; }
+    .hud-tr { position: absolute; top: 12px; right: 12px; width: 256px; background: rgba(0,0,0,0.68); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 12px; font-size: 12px; line-height: 1.5; }
     .hud-bot { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: rgba(0,0,0,0.62); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 4px 16px; font-size: 11px; letter-spacing: 0.05em; color: #cbd5e1; }
     .hidden { display: none; }
     .grid2 { display: grid; grid-template-columns: 3fr 1fr; gap: 12px; }
@@ -27,12 +27,12 @@
   <div class="wrap">
     <div class="header">
       <div>
-        <h2 style="margin:0;font-size:17px;">Running-Follower Blimp 跑步跟随飞行机器人 · 3D 拆解 & 追跑演示（离线版）</h2>
-        <div style="font-size:12px;color:var(--muted);">流线型低阻气囊 + CoB 共线矢量倾转无刷涵道（2.8 m/s 弯道追随不抬头）</div>
+        <h2 style="margin:0;font-size:17px;">户外跑步伴随机器人（递水补给 + 前飞探路）· WebGL 3D 拆解 &amp; 交互仿真（离线版）</h2>
+        <div style="font-size:12px;color:var(--muted);">流线气囊 + CoB 共线矢量涵道 + 160g 磁吸快拆软水袋 + 前视路况探测（2.8 m/s 领航抬头 &lt; 3°）</div>
       </div>
       <div style="display:flex;gap:8px;">
         <button id="tExp" class="btn active">WebGL 3D 部件拆解</button>
-        <button id="tSim" class="btn">2.8 m/s 追跑对比动画</button>
+        <button id="tSim" class="btn">领航探路 &amp; 递水仿真</button>
       </div>
     </div>
 
@@ -48,7 +48,7 @@
       </div>
       <div class="hud-tr">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <span id="dCat" style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(16,185,129,0.2);color:#6ee7b7;font-weight:700;"></span>
+          <span id="dCat" style="font-size:10px;padding:2px 6px;border-radius:4px;background:rgba(56,189,248,0.2);color:#7dd3fc;font-weight:700;"></span>
           <span id="dWeight" style="font-family:monospace;color:#fcd34d;font-weight:700;"></span>
         </div>
         <div id="dTitle" style="font-weight:700;font-size:14px;margin-bottom:4px;"></div>
@@ -56,7 +56,7 @@
         <div id="dDesc" style="color:#94a3b8;margin-bottom:6px;"></div>
         <div id="dCode" style="font-family:monospace;font-size:11px;color:#6ee7b7;word-break:break-all;"></div>
         <div style="margin-top:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;">
-          <span>整机: 420 g (76%氦气)</span><span>极速: &gt; 4.0 m/s</span>
+          <span>空机: 420 g (氦气~400 g)</span><span>含水: 580 g</span>
         </div>
       </div>
       <div class="hud-bot">DRAG 旋转 &nbsp;·&nbsp; SCROLL 缩放 &nbsp;·&nbsp; CLICK 拆解/归位单个部件 &nbsp;·&nbsp; SPACE 全部拆解</div>
@@ -64,33 +64,37 @@
 
     <div id="pSim" class="hidden">
       <div class="card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:12px;">
-        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
           <label>跑者配速 <input id="sSpd" type="range" min="10" max="38" value="28" /> <b id="rSpd" style="color:#fbbf24;">2.8 m/s</b></label>
-          <label><input id="cTurn" type="checkbox" checked /> 跑者 S 型弯道奔跑</label>
+          <label><input id="cTurn" type="checkbox" checked /> S 型户外弯道</label>
         </div>
-        <div style="display:flex;gap:8px;">
-          <button id="bStop" class="btn" style="background:#e11d48;border-color:#e11d48;">跑者急停测试（防撞）</button>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="bHandover" class="btn" style="background:#38bdf8;border-color:#38bdf8;color:#082f49;">伸手取水测试 (160g 释放)</button>
+          <button id="bHazard" class="btn" style="background:#f59e0b;border-color:#f59e0b;color:#451a03;">投放前方路障 / 积水</button>
+          <button id="bStop" class="btn" style="background:#e11d48;border-color:#e11d48;">跑者急停防撞</button>
           <button id="bSimRst" class="btn">重新起跑</button>
         </div>
       </div>
       <div class="grid2">
         <div class="card"><canvas id="runCanvas" width="840" height="440"></canvas></div>
         <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;font-size:12px;">
-          <div style="font-weight:700;font-size:14px;">实时追跑遥测对比</div>
-          <div style="padding:10px;border-radius:8px;background:#070b13;border:1px solid rgba(16,185,129,0.45);line-height:1.7;">
-            <div style="color:#34d399;font-weight:700;">升级版：矢量混动飞艇</div>
-            <div>速度：<b id="kHybSpd">0.00 m/s</b></div>
-            <div>跟随距：<b id="kHybDist">1.80 m</b></div>
-            <div>抬头角：<b id="kHybPitch">0.0°</b></div>
-            <div>状态：<span id="kHybMode" style="color:#6ee7b7;font-family:monospace;">JOG_TRACK</span></div>
+          <div style="font-weight:700;font-size:14px;">领航探路 &amp; 递水遥测</div>
+          <div style="padding:10px;border-radius:8px;background:#070b13;border:1px solid rgba(16,185,129,0.45);line-height:1.65;">
+            <div style="color:#34d399;font-weight:700;">混动领航飞艇（前飞 + 递水）</div>
+            <div>飞艇速度：<b id="kHybSpd">0.00 m/s</b></div>
+            <div>领航超前距：<b id="kHybDist">1.80 m</b></div>
+            <div>抬头倾角：<b id="kHybPitch">0.0°</b></div>
+            <div>水袋状态：<span id="kWaterState" style="color:#7dd3fc;font-family:monospace;">挂载中 (160g)</span></div>
+            <div>高度跳变：<b id="kAltJump" style="color:#6ee7b7;">0.00 m</b></div>
+            <div>路况感知：<span id="kHazardState" style="color:#6ee7b7;font-family:monospace;">前方通畅</span></div>
           </div>
-          <div style="padding:10px;border-radius:8px;background:#070b13;border:1px solid rgba(244,63,94,0.45);line-height:1.7;">
-            <div style="color:#fb7185;font-weight:700;">原版：室内漫步飞艇</div>
-            <div>极速瓶颈：<b id="kOldSpd">1.17 m/s</b></div>
-            <div>落后距离：<b id="kOldDist" style="color:#fda4af;">0.00 m</b></div>
-            <div>抬头角：<b id="kOldPitch">0.0°</b></div>
+          <div style="padding:10px;border-radius:8px;background:#070b13;border:1px solid rgba(244,63,94,0.45);line-height:1.65;">
+            <div style="color:#fb7185;font-weight:700;">无补偿对照组（对比参考）</div>
+            <div>旧飞艇落后：<b id="kOldDist" style="color:#fda4af;">0.00 m</b></div>
+            <div>旧飞艇抬头：<b id="kOldPitch">0.0°</b></div>
+            <div>无前馈取水跳变：<b id="kNoFfJump" style="color:#fda4af;">未触发</b></div>
           </div>
-          <div style="color:var(--muted);font-size:11px;line-height:1.5;">α-β 跑者速度预测器提前输出速度前馈，配合 3cm 短力臂抑制仰翻。</div>
+          <div style="color:var(--muted);font-size:11px;line-height:1.5;">空机近中性悬浮，水袋由矢量倾转托举；取走瞬间撤去偏置，飞艇稳在肩高不弹飞。</div>
         </div>
       </div>
     </div>
@@ -127,73 +131,81 @@
   function makeTorus(R,r,sU=28,sV=14,axis='y'){ const P=[],N=[],I=[]; for(let iu=0;iu<=sU;iu++){ const u=(iu/sU)*Math.PI*2, cu=Math.cos(u), su=Math.sin(u); for(let iv=0;iv<=sV;iv++){ const v=(iv/sV)*Math.PI*2, cv=Math.cos(v), sv=Math.sin(v), px=(R+r*cv)*cu, pz=(R+r*cv)*su, py=r*sv, nx=cv*cu, nz=cv*su, ny=sv; if(axis==='y'){P.push(px,py,pz);N.push(nx,ny,nz);} else if(axis==='x'){P.push(py,px,pz);N.push(ny,nx,nz);} else {P.push(px,pz,py);N.push(nx,nz,ny);} } } for(let iu=0;iu<sU;iu++) for(let iv=0;iv<sV;iv++){ const a=iu*(sV+1)+iv, b=a+sV+1; I.push(a,b,a+1,b,b+1,a+1); } return buildMesh(P,N,I); }
   function makeBox(dx,dy,dz){ const hx=dx/2,hy=dy/2,hz=dz/2, fd=[[[0,1,0],[[-hx,hy,hz],[hx,hy,hz],[hx,hy,-hz],[-hx,hy,-hz]]],[[0,-1,0],[[-hx,-hy,-hz],[hx,-hy,-hz],[hx,-hy,hz],[-hx,-hy,hz]]],[[1,0,0],[[hx,-hy,hz],[hx,-hy,-hz],[hx,hy,-hz],[hx,hy,hz]]],[[-1,0,0],[[-hx,-hy,-hz],[-hx,-hy,hz],[-hx,hy,hz],[-hx,hy,-hz]]],[[0,0,1],[[-hx,-hy,hz],[hx,-hy,hz],[hx,hy,hz],[-hx,hy,hz]]],[[0,0,-1],[[hx,-hy,-hz],[-hx,-hy,-hz],[-hx,hy,-hz],[hx,hy,-hz]]]]; const P=[],N=[],I=[]; fd.forEach((f,idx)=>{ const bs=idx*4; for(const p of f[1]){P.push(p[0],p[1],p[2]);N.push(f[0][0],f[0][1],f[0][2]);} I.push(bs,bs+1,bs+2,bs,bs+2,bs+3); }); return buildMesh(P,N,I); }
   function makeTube(pts,r,segs=10){ const P=[],N=[],I=[]; for(let k=0;k<pts.length;k++){ const p=pts[k], pr=pts[Math.max(0,k-1)], nx=pts[Math.min(pts.length-1,k+1)]; let tx=nx[0]-pr[0],ty=nx[1]-pr[1],tz=nx[2]-pr[2], tl=Math.hypot(tx,ty,tz)||1; tx/=tl;ty/=tl;tz/=tl; let up=Math.abs(ty)<0.9?[0,1,0]:[1,0,0], bx=ty*up[2]-tz*up[1],by=tz*up[0]-tx*up[2],bz=tx*up[1]-ty*up[0], bl=Math.hypot(bx,by,bz)||1; bx/=bl;by/=bl;bz/=bl; let rx=by*tz-bz*ty,ry=bz*tx-bx*tz,rz=bx*ty-by*tx; for(let i=0;i<=segs;i++){ const a=(i/segs)*Math.PI*2, c=Math.cos(a), s=Math.sin(a), vx=c*bx+s*rx, vy=c*by+s*ry, vz=c*bz+s*rz; P.push(p[0]+r*vx,p[1]+r*vy,p[2]+r*vz); N.push(vx,vy,vz); } } for(let k=0;k<pts.length-1;k++) for(let i=0;i<segs;i++){ const a=k*(segs+1)+i, b=a+segs+1; I.push(a,b,a+1,b,b+1,a+1); } return buildMesh(P,N,I); }
-  function makeFloor(){ const P=[],N=[],I=[],y=-1.45; const q=(a,b,c,d)=>{const bs=P.length/3;for(const p of[a,b,c,d]){P.push(p[0],p[1],p[2]);N.push(0,1,0);}I.push(bs,bs+1,bs+2,bs,bs+2,bs+3);}; for(let i=-8;i<=8;i++){const g=i*0.48;q([g,y,-3.84],[g+0.009,y,-3.84],[g+0.009,y,3.84],[g,y,3.84]);q([-3.84,y,g],[3.84,y,g],[3.84,y,g+0.009],[-3.84,y,g+0.009]);} return buildMesh(P,N,I); }
+  function makeFloor(){ const P=[],N=[],I=[],y=-1.65; const q=(a,b,c,d)=>{const bs=P.length/3;for(const p of[a,b,c,d]){P.push(p[0],p[1],p[2]);N.push(0,1,0);}I.push(bs,bs+1,bs+2,bs,bs+2,bs+3);}; for(let i=-8;i<=8;i++){const g=i*0.48;q([g,y,-3.84],[g+0.009,y,-3.84],[g+0.009,y,3.84],[g,y,3.84]);q([-3.84,y,g],[3.84,y,g],[3.84,y,g+0.009],[-3.84,y,g+0.009]);} return buildMesh(P,N,I); }
 
   const floorMesh = makeFloor();
   const PARTS = [
-    { id:'hull', cat:'流线气囊', name:'80cm 鱼雷流线型低阻氦气囊', weight:'195.0 g', pins:'drag_xy = 0.17 · 十字空气动力尾翼', desc:'阻力比圆球状气囊降低 53%，提供 ~320g 氦气浮力（占整机 76%）。', code:'sim/runner_dynamics.py', basePos:[0,0.42,0], expVec:[0,1.35,0], sub:[
-      {mesh:makeTorpedoShell(1.95,0.62,0.64,-Math.PI*0.5,Math.PI*0.30,26,24),pos:[0,0,0],col:[0.07,0.36,0.28],metal:0.42,rough:0.28,alpha:0.95},
-      {mesh:makeBox(0.46,0.44,0.025),pos:[-1.55,0.48,0],col:[0.16,0.68,0.52],metal:0.35,rough:0.35,alpha:0.95},
-      {mesh:makeBox(0.46,0.44,0.025),pos:[-1.55,-0.48,0],col:[0.16,0.68,0.52],metal:0.35,rough:0.35,alpha:0.95},
-      {mesh:makeBox(0.46,0.025,0.44),pos:[-1.55,0,0.48],col:[0.16,0.68,0.52],metal:0.35,rough:0.35,alpha:0.95},
-      {mesh:makeBox(0.46,0.025,0.44),pos:[-1.55,0,-0.48],col:[0.16,0.68,0.52],metal:0.35,rough:0.35,alpha:0.95}
+    { id:'hull', cat:'流线气囊', name:'流线型低阻氦气囊 + 十字尾翼', weight:'236.0 g', pins:'drag_xy = 0.17 · 提供 ~400 g 被动浮力', desc:'软体气囊耐轻触、安全靠近跑者，几乎刚好托举起 420 g 空机主体。', code:'sim/runner_dynamics.py', basePos:[0,0.48,0], expVec:[0,1.25,0], sub:[
+      {mesh:makeTorpedoShell(1.98,0.63,0.65,-Math.PI*0.5,Math.PI*0.5,32,24),pos:[0,0,0],col:[0.07,0.38,0.30],metal:0.42,rough:0.26,alpha:0.93},
+      {mesh:makeBox(0.46,0.44,0.025),pos:[-1.55,0.48,0],col:[0.16,0.70,0.54],metal:0.35,rough:0.35,alpha:0.95},
+      {mesh:makeBox(0.46,0.44,0.025),pos:[-1.55,-0.48,0],col:[0.16,0.70,0.54],metal:0.35,rough:0.35,alpha:0.95},
+      {mesh:makeBox(0.46,0.025,0.44),pos:[-1.55,0,0.48],col:[0.16,0.70,0.54],metal:0.35,rough:0.35,alpha:0.95},
+      {mesh:makeBox(0.46,0.025,0.44),pos:[-1.55,0,-0.48],col:[0.16,0.70,0.54],metal:0.35,rough:0.35,alpha:0.95}
     ]},
-    { id:'nose_hud', cat:'激光投影', name:'流线鼻锥光散射幕 + 配速微投', weight:'26.0 g', pins:'前向鼻锥投影面 · 实时配速 HUD', desc:'高速奔跑时在跑者自然视线前方投出清晰配速与距离提示。', code:'docs/interactive_runner.html', basePos:[0,0.42,0], expVec:[1.35,1.15,0], sub:[
-      {mesh:makeTorpedoShell(1.96,0.63,0.65,Math.PI*0.30,Math.PI*0.5,10,24),pos:[0,0,0],col:[0.38,0.90,0.78],metal:0.22,rough:0.18,alpha:0.78},
-      {mesh:makeCylinder(0.10,0.12,0.22,18,'x'),pos:[1.60,-0.02,0],col:[0.62,0.68,0.76],metal:0.9,rough:0.2,alpha:1}
+    { id:'scout_cam', cat:'路况探测', name:'前向路况探测双目 / ToF 模组', weight:'16.0 g', pins:'前飞平视扫描积水、台阶、行人 & 路障', desc:'配合 3cm 短力臂压低抬头角，高速领航时前向探路视野始终水平不朝天。', code:'README.md', basePos:[1.48,0.14,0], expVec:[1.75,0.55,0], sub:[
+      {mesh:makeBox(0.22,0.18,0.36),pos:[0,0,0],col:[0.14,0.20,0.28],metal:0.65,rough:0.30,alpha:1},
+      {mesh:makeCylinder(0.065,0.075,0.12,18,'x'),pos:[0.14,0,0.09],col:[0.12,0.14,0.18],metal:0.8,rough:0.2,alpha:1},
+      {mesh:makeCylinder(0.065,0.075,0.12,18,'x'),pos:[0.14,0,-0.09],col:[0.12,0.14,0.18],metal:0.8,rough:0.2,alpha:1},
+      {mesh:makeCylinder(0.052,0.052,0.03,18,'x'),pos:[0.20,0,0.09],col:[0.18,0.72,0.98],metal:0.2,rough:0.06,alpha:0.95},
+      {mesh:makeCylinder(0.052,0.052,0.03,18,'x'),pos:[0.20,0,-0.09],col:[0.18,0.72,0.98],metal:0.2,rough:0.06,alpha:0.95}
     ]},
-    { id:'cam_sprint', cat:'视觉跟踪', name:'50Hz 广角高速追随相机 (95° FOV)', weight:'14.0 g', pins:'全局快门防运动模糊 · α-β 速度预测', desc:'无拖影捕捉 3m/s 跑者框，输出速度前馈指令。', code:'tracker/predictive_servo.py', basePos:[1.15,-0.16,0], expVec:[1.95,-0.10,0], sub:[
-      {mesh:makeBox(0.18,0.22,0.28),pos:[0,0,0],col:[0.14,0.18,0.24],metal:0.55,rough:0.35,alpha:1},
-      {mesh:makeCylinder(0.08,0.09,0.14,18,'x'),pos:[0.14,0,0],col:[0.10,0.12,0.16],metal:0.75,rough:0.22,alpha:1},
-      {mesh:makeCylinder(0.065,0.065,0.04,18,'x'),pos:[0.21,0,0],col:[0.22,0.58,0.98],metal:0.25,rough:0.06,alpha:0.95}
+    { id:'track_cam', cat:'尾随锁人', name:'后向高速跑者追踪相机 (95° FOV)', weight:'14.0 g', pins:'朝向后方跑者 · α-β 速度预测保持 1.8m 距', desc:'实时锁住后方跑者并估算步速与急停趋势，引导飞艇飞在跑者前方探路。', code:'tracker/predictive_servo.py', basePos:[-1.18,-0.12,0], expVec:[-1.85,-0.10,0], sub:[
+      {mesh:makeBox(0.18,0.20,0.24),pos:[0,0,0],col:[0.24,0.16,0.38],metal:0.55,rough:0.35,alpha:1},
+      {mesh:makeCylinder(0.07,0.08,0.12,18,'x'),pos:[-0.13,0,0],col:[0.12,0.14,0.18],metal:0.75,rough:0.22,alpha:1},
+      {mesh:makeCylinder(0.055,0.055,0.03,18,'x'),pos:[-0.19,0,0],col:[0.68,0.42,0.98],metal:0.25,rough:0.06,alpha:0.95}
     ]},
-    { id:'booms', cat:'共线碳臂', name:'CoB 共线碳纤维侧翼挂臂', weight:'22.0 g', pins:'垂直力臂 l_t 缩至 3 cm（抗仰翻关键）', desc:'把推进器抬高到浮心同一高度，消除大推力冲刺抬头翻倒。', code:'sim/runner_dynamics.py', basePos:[0.05,0.34,0], expVec:[0,0.42,0], sub:[
+    { id:'booms', cat:'共线碳臂', name:'CoB 共线碳纤维侧翼挂臂', weight:'22.0 g', pins:'垂直力臂 l_t 缩至 3 cm（抗仰翻核心）', desc:'把推进器抬升到浮心高度，确保加速冲刺不仰翻、前视探路相机不偏斜。', code:'sim/runner_dynamics.py', basePos:[0.05,0.38,0], expVec:[0,0.38,0], sub:[
       {mesh:makeCylinder(0.045,0.045,1.98,14,'z'),pos:[0,0,0],col:[0.22,0.26,0.32],metal:0.75,rough:0.32,alpha:1},
       {mesh:makeBox(0.32,0.08,0.24),pos:[0,0,0],col:[0.38,0.44,0.52],metal:0.85,rough:0.25,alpha:1}
     ]},
-    { id:'servo_l', cat:'矢量舵机', name:'左矢量倾转舵机云台座', weight:'9.0 g', pins:'倾转角 θ_tilt 可调（分配升力+推力）', desc:'奔跑时倾斜涵道同时抵消剩余重力与推进加速。', code:'sim/runner_dynamics.py', basePos:[0.05,0.34,-0.98], expVec:[0,0.38,-1.35], sub:[
+    { id:'servo_l', cat:'矢量舵机', name:'左矢量倾转舵机云台座', weight:'9.0 g', pins:'倾转角 θ_tilt 动态可调', desc:'挂载水袋时略微向上倾转分出垂直升力，跑者取走水袋瞬间立即归零。', code:'sim/runner_dynamics.py', basePos:[0.05,0.38,-0.98], expVec:[0,0.32,-1.30], sub:[
       {mesh:makeBox(0.22,0.18,0.18),pos:[0,0,0],col:[0.22,0.26,0.34],metal:0.5,rough:0.35,alpha:1},
       {mesh:makeCylinder(0.05,0.05,0.16,14,'z'),pos:[0,0,-0.08],col:[0.85,0.68,0.20],metal:0.95,rough:0.18,alpha:1}
     ]},
-    { id:'servo_r', cat:'矢量舵机', name:'右矢量倾转舵机云台座', weight:'9.0 g', pins:'倾转角 θ_tilt 可调（分配升力+推力）', desc:'与左侧对称联动，并提供高速弯道瞬时偏航差速力矩。', code:'sim/runner_dynamics.py', basePos:[0.05,0.34,0.98], expVec:[0,0.38,1.35], sub:[
+    { id:'servo_r', cat:'矢量舵机', name:'右矢量倾转舵机云台座', weight:'9.0 g', pins:'倾转角 θ_tilt 动态可调', desc:'与左侧对称联动提供水袋托举升力与户外弯道差速偏航力矩。', code:'sim/runner_dynamics.py', basePos:[0.05,0.38,0.98], expVec:[0,0.32,1.30], sub:[
       {mesh:makeBox(0.22,0.18,0.18),pos:[0,0,0],col:[0.22,0.26,0.34],metal:0.5,rough:0.35,alpha:1},
       {mesh:makeCylinder(0.05,0.05,0.16,14,'z'),pos:[0,0,0.08],col:[0.85,0.68,0.20],metal:0.95,rough:0.18,alpha:1}
     ]},
-    { id:'thruster_l', cat:'无刷涵道', name:'左 1103 无刷电机 + 铜定子 + 涵道', weight:'18.0 g', pins:'铜线绕组定子 · 1.85N 冲刺推力', desc:'金属外转子转铃 + 三叶高效率螺旋桨，极速超 4 m/s。', code:'sim/runner_dynamics.py', basePos:[0.12,0.34,-1.18], expVec:[0.75,0.38,-1.75], isThruster:true, sub:[
+    { id:'thruster_l', cat:'无刷涵道', name:'左 1103 无刷电机 + 铜定子 + 护圈涵道', weight:'18.0 g', pins:'全包涵道防碰护手 · 1.85N 冲刺推力', desc:'外围涵道护圈避免跑者伸手取水时误触桨叶，兼顾安全与高速响应。', code:'sim/runner_dynamics.py', basePos:[0.12,0.38,-1.18], expVec:[0.72,0.32,-1.72], isThruster:true, sub:[
       {mesh:makeCylinder(0.095,0.095,0.16,20,'x'),pos:[-0.08,0,0],col:[0.85,0.45,0.16],metal:0.92,rough:0.22,alpha:1},
       {mesh:makeCylinder(0.11,0.11,0.14,20,'x'),pos:[0.08,0,0],col:[0.80,0.84,0.90],metal:0.95,rough:0.15,alpha:1},
       {mesh:makeTorus(0.30,0.04,28,14,'x'),pos:[0.16,0,0],col:[0.18,0.22,0.28],metal:0.65,rough:0.32,alpha:1}
     ], propPos:[0.17,0,0]},
-    { id:'thruster_r', cat:'无刷涵道', name:'右 1103 无刷电机 + 铜定子 + 涵道', weight:'18.0 g', pins:'铜线绕组定子 · 1.85N 冲刺推力', desc:'与左侧组成矢量推进对偶，实现弯道 95° 锁人跟随。', code:'sim/runner_dynamics.py', basePos:[0.12,0.34,1.18], expVec:[0.75,0.38,1.75], isThruster:true, sub:[
+    { id:'thruster_r', cat:'无刷涵道', name:'右 1103 无刷电机 + 铜定子 + 护圈涵道', weight:'18.0 g', pins:'全包涵道防碰护手 · 1.85N 冲刺推力', desc:'与左侧组成矢量推进对偶，抗住户外侧风并维持稳定伴飞。', code:'sim/runner_dynamics.py', basePos:[0.12,0.38,1.18], expVec:[0.72,0.32,1.72], isThruster:true, sub:[
       {mesh:makeCylinder(0.095,0.095,0.16,20,'x'),pos:[-0.08,0,0],col:[0.85,0.45,0.16],metal:0.92,rough:0.22,alpha:1},
       {mesh:makeCylinder(0.11,0.11,0.14,20,'x'),pos:[0.08,0,0],col:[0.80,0.84,0.90],metal:0.95,rough:0.15,alpha:1},
       {mesh:makeTorus(0.30,0.04,28,14,'x'),pos:[0.16,0,0],col:[0.18,0.22,0.28],metal:0.65,rough:0.32,alpha:1}
     ], propPos:[0.17,0,0]},
-    { id:'escs', cat:'无刷电调', name:'2× 12A BLHeli-32 无刷电子调速器', weight:'8.0 g', pins:'DShot600 高速驱动 · 三相硅胶线', desc:'支撑 2S 高功率无刷电机快速加减速刹车。', code:'tracker/predictive_servo.py', basePos:[0.05,-0.16,0.36], expVec:[0.25,-0.25,1.05], sub:[
+    { id:'escs', cat:'无刷电调', name:'2× 12A BLHeli-32 无刷电子调速器', weight:'8.0 g', pins:'DShot600 高速驱动 · 正反急刹控制', desc:'支持 2S 高功率无刷电机毫秒级反推急刹，保证跑者急停不追尾。', code:'tracker/predictive_servo.py', basePos:[0.05,-0.12,0.36], expVec:[0.22,-0.15,1.05], sub:[
       {mesh:makeBox(0.34,0.06,0.20),pos:[-0.18,0,0],col:[0.14,0.32,0.68],metal:0.35,rough:0.4,alpha:1},
       {mesh:makeBox(0.34,0.06,0.20),pos:[0.22,0,0],col:[0.14,0.32,0.68],metal:0.35,rough:0.4,alpha:1},
       {mesh:makeTube([[0.05,0,0.10],[0.05,0.25,0.55],[0.08,0.48,0.95]],0.02,8),pos:[0,0,0],col:[0.92,0.48,0.12],metal:0.2,rough:0.5,alpha:1}
     ]},
-    { id:'fc_core', cat:'飞控核心', name:'ESP32-S3 + ICM42688 + ZV 飞控板', weight:'14.0 g', pins:'1.1Hz Adaptive ZV + 速度前馈闭环', desc:'内置 1.1Hz 自适应 ZV 整形器与 5V BEC 稳压模块。', code:'tracker/predictive_servo.py', basePos:[0.05,-0.18,0], expVec:[0,0.12,0], sub:[
+    { id:'fc_core', cat:'飞控核心', name:'ESP32-S3 + IMU + 递水前馈飞控板', weight:'14.0 g', pins:'1.1Hz ZV 整形 + 取水释放升力撤销逻辑', desc:'融合释放传感器触发信号与高度闭环，消除取水后 0.51m 弹飞过冲。', code:'tests/test_running_follower.py', basePos:[0.05,-0.14,0], expVec:[0,0.08,0], sub:[
       {mesh:makeBox(0.95,0.045,0.64),pos:[0,0,0],col:[0.08,0.42,0.24],metal:0.25,rough:0.4,alpha:1},
       {mesh:makeBox(0.34,0.07,0.32),pos:[-0.15,0.05,0],col:[0.84,0.88,0.94],metal:0.95,rough:0.16,alpha:1},
       {mesh:makeBox(0.16,0.04,0.16),pos:[0.22,0.04,0],col:[0.48,0.18,0.72],metal:0.25,rough:0.4,alpha:1},
       {mesh:makeCylinder(0.06,0.06,0.16,14,'y'),pos:[-0.36,0.10,0.20],col:[0.08,0.52,0.84],metal:0.55,rough:0.25,alpha:1}
     ]},
-    { id:'pod', cat:'流线吊舱', name:'水滴形碳纤维流线腹舱壳体', weight:'24.0 g', pins:'低风阻整流罩（保护 2S 电池与电调）', desc:'包裹下方航电与电池，减少奔跑时底部湍流阻力。', code:'README.md', basePos:[0.05,-0.34,0], expVec:[0,-0.65,0], sub:[
-      {mesh:makeTorpedoShell(0.88,0.20,0.42,-Math.PI*0.5,Math.PI*0.5,18,18),pos:[0,0,0],col:[0.20,0.24,0.32],metal:0.45,rough:0.42,alpha:0.88}
+    { id:'pod', cat:'流线腹舱', name:'水滴形碳纤维流线腹舱壳体', weight:'20.0 g', pins:'包裹航电与电池 · 底部集成磁吸释放座', desc:'降低底部迎风湍流，底部平台留出磁吸式饮水袋快拆接口。', code:'README.md', basePos:[0.05,-0.28,0], expVec:[0,-0.45,0], sub:[
+      {mesh:makeTorpedoShell(0.88,0.18,0.40,-Math.PI*0.5,Math.PI*0.5,18,18),pos:[0,0,0],col:[0.20,0.24,0.32],metal:0.45,rough:0.42,alpha:0.88}
     ]},
-    { id:'batt_2s', cat:'高倍率能源', name:'2S 7.4V 650mAh 锂电 + XT30 接口', weight:'36.0 g', pins:'黄色 XT30 大电流接头 + 16AWG 线', desc:'提供 7.4V 高压满足两颗 1103 无刷电机 3~4 m/s 持续冲刺。', code:'README.md', basePos:[0,-0.34,0], expVec:[0,-1.10,0], sub:[
-      {mesh:makeBox(0.84,0.22,0.44),pos:[0,0,0],col:[0.14,0.42,0.78],metal:0.55,rough:0.25,alpha:1},
-      {mesh:makeBox(0.14,0.14,0.16),pos:[0.58,0,0],col:[0.95,0.76,0.12],metal:0.2,rough:0.35,alpha:1},
-      {mesh:makeTube([[0.42,0.04,0.05],[0.50,0.03,0.04]],0.022,8),pos:[0,0,0],col:[0.92,0.18,0.18],metal:0.2,rough:0.5,alpha:1},
-      {mesh:makeTube([[0.42,-0.04,-0.05],[0.50,-0.03,-0.04]],0.022,8),pos:[0,0,0],col:[0.12,0.14,0.18],metal:0.2,rough:0.5,alpha:1}
+    { id:'batt_2s', cat:'高倍率能源', name:'2S 7.4V 650mAh 锂电 + XT30 接口', weight:'36.0 g', pins:'黄色 XT30 大电流接头 + 16AWG 硅胶线', desc:'支撑两颗 1103 涵道在托举水袋同时完成 2.8–4.0 m/s 户外伴飞。', code:'README.md', basePos:[0,-0.28,0], expVec:[0,-0.78,0], sub:[
+      {mesh:makeBox(0.84,0.20,0.42),pos:[0,0,0],col:[0.14,0.42,0.78],metal:0.55,rough:0.25,alpha:1},
+      {mesh:makeBox(0.14,0.13,0.15),pos:[0.56,0,0],col:[0.95,0.76,0.12],metal:0.2,rough:0.35,alpha:1},
+      {mesh:makeTube([[0.42,0.04,0.05],[0.49,0.03,0.04]],0.022,8),pos:[0,0,0],col:[0.92,0.18,0.18],metal:0.2,rough:0.5,alpha:1},
+      {mesh:makeTube([[0.42,-0.04,-0.05],[0.49,-0.03,-0.04]],0.022,8),pos:[0,0,0],col:[0.12,0.14,0.18],metal:0.2,rough:0.5,alpha:1}
+    ]},
+    { id:'water_pouch', cat:'物理递水', name:'160g 磁吸快拆软体饮水袋', weight:'160.0 g', pins:'霍尔释放传感 · 跑者伸手即拿不伤手', desc:'平时悬在跑者肩高位置；拿走瞬间撤销 1.57N 垂直升力偏置，高度跳变 ~0.00m。', code:'tests/test_running_follower.py', basePos:[0.05,-0.58,0], expVec:[0,-1.18,0], sub:[
+      {mesh:makeBox(0.24,0.07,0.22),pos:[0,0.24,0],col:[0.96,0.68,0.12],metal:0.85,rough:0.22,alpha:1},
+      {mesh:makeTorpedoShell(0.36,0.18,0.24,-Math.PI*0.5,Math.PI*0.5,16,16),pos:[0,0,0],col:[0.14,0.66,0.96],metal:0.18,rough:0.22,alpha:0.86},
+      {mesh:makeCylinder(0.035,0.045,0.14,14,'y'),pos:[0.16,0.22,0],col:[0.92,0.95,0.98],metal:0.3,rough:0.3,alpha:1}
     ]}
   ];
 
   const propBladeMesh = makeBox(0.026, 0.50, 0.068), partAnim = {}, partTarget = {};
   for (const p of PARTS) { partAnim[p.id]=0; partTarget[p.id]=0; }
-  let selectedId = 'thruster_l', globalExplode = 0, tiltDemo = false, camYaw = 0.58, camPitch = 0.34, camDist = 5.6;
+  let selectedId = 'water_pouch', globalExplode = 0, tiltDemo = false, camYaw = 0.62, camPitch = 0.30, camDist = 6.0;
 
   function updateInspector(id) {
     const p = PARTS.find(x => x.id === id) || PARTS[0];
@@ -211,13 +223,13 @@
   expSlider.oninput = () => setAllExplode(Number(expSlider.value)/100);
   document.getElementById('bSpace').onclick = () => setAllExplode(globalExplode>0.5?0:1);
   document.getElementById('bTilt').onclick = () => { tiltDemo = !tiltDemo; };
-  document.getElementById('bReset').onclick = () => { camYaw=0.58; camPitch=0.34; camDist=5.6; tiltDemo=false; setAllExplode(0); };
+  document.getElementById('bReset').onclick = () => { camYaw=0.62; camPitch=0.30; camDist=6.0; tiltDemo=false; setAllExplode(0); };
   window.addEventListener('keydown', e => { if(e.code==='Space'&&activeTab==='exp'){ e.preventDefault(); setAllExplode(globalExplode>0.5?0:1); } });
 
   let drag=false,lx=0,ly=0,moved=false;
   canvas.addEventListener('mousedown', e=>{ drag=true; lx=e.clientX; ly=e.clientY; moved=false; });
   window.addEventListener('mousemove', e=>{ if(!drag)return; const dx=e.clientX-lx,dy=e.clientY-ly; if(Math.hypot(dx,dy)>3)moved=true; camYaw-=dx*0.008; camPitch=Math.max(-0.35,Math.min(1.25,camPitch+dy*0.007)); lx=e.clientX; ly=e.clientY; });
-  canvas.addEventListener('wheel', e=>{ e.preventDefault(); camDist=Math.max(2.6,Math.min(9.5,camDist*(e.deltaY>0?1.08:0.92))); }, {passive:false});
+  canvas.addEventListener('wheel', e=>{ e.preventDefault(); camDist=Math.max(2.8,Math.min(10.0,camDist*(e.deltaY>0?1.08:0.92))); }, {passive:false});
 
   function drawMesh(m,mm,col,met,rgh,alp,isS,pm,pCol){
     gl.uniformMatrix4fv(U.uModel,false,mm); gl.uniformMatrix3fv(U.uNormMat,false,mat3FromMat4(mm));
@@ -230,11 +242,11 @@
 
   let spinAngle = 0;
   function renderScene(pm=false){
-    const proj=mat4Persp(44,canvas.width/canvas.height,0.2,40.0), eye=[camDist*Math.cos(camPitch)*Math.sin(camYaw),camDist*Math.sin(camPitch)+0.15,camDist*Math.cos(camPitch)*Math.cos(camYaw)], view=mat4LookAt(eye,[0,0.08,0],[0,1,0]);
+    const proj=mat4Persp(44,canvas.width/canvas.height,0.2,40.0), eye=[camDist*Math.cos(camPitch)*Math.sin(camYaw),camDist*Math.sin(camPitch)+0.05,camDist*Math.cos(camPitch)*Math.cos(camYaw)], view=mat4LookAt(eye,[0,-0.08,0],[0,1,0]);
     gl.uniformMatrix4fv(U.uProj,false,proj); gl.uniformMatrix4fv(U.uView,false,view); gl.uniform3fv(U.uCamPos,eye); gl.enable(gl.DEPTH_TEST);
     if(!pm){ gl.clearColor(0.024,0.035,0.068,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); drawMesh(floorMesh,mat4TRS(0,0,0,0,0,0),[0.18,0.24,0.34],0.2,0.8,1,false,false,[0,0,0]); }
     else { gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); }
-    const tiltZ = tiltDemo ? (0.45*Math.sin(performance.now()*0.003)+0.35) : 0.22;
+    const tiltZ = tiltDemo ? (0.45*Math.sin(performance.now()*0.003)+0.38) : 0.28;
     for(const pass of ['opaque','trans']){
       if(pass==='trans'&&!pm){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
       PARTS.forEach((p,idx)=>{
@@ -270,61 +282,102 @@
   sSpd.oninput=()=>{ runnerStopped=false; targetSpeed=Number(sSpd.value)/10; rSpd.textContent=targetSpeed.toFixed(1)+' m/s'; };
   document.getElementById('bStop').onclick=()=>{ runnerStopped=!runnerStopped; };
   let rs=null;
-  function resetRunSim(){ runnerStopped=false; rs={t:0,rx:1.8,ry:0,rvx:0,rvy:0,hx:0,hy:0,hvx:0,hvy:0,hyaw:0,hpr:0,hp:0,wx:0,wy:0,wvx:0,wvy:0,wyaw:0,wp:0,wpr:0,estDist:1.8,estVel:0,hMode:'JOG_TRACK',rTrail:[],hTrail:[],wTrail:[]}; }
+  function resetRunSim(){
+    runnerStopped=false;
+    rs={t:0,rx:0,ry:0,rvx:0,rvy:0,hx:1.8,hy:0,hvx:0,hvy:0,hz:1.45,hvz:0,hyaw:0,hp:0,hpr:0,noz:1.45,novz:0,noMaxJump:0,ffMaxJump:0,hasWater:true,hazardX:null,hazardY:null,hazardWarn:false,wx:-1.8,wy:0,wvx:0,wvy:0,wyaw:0,wp:0,wpr:0,rTrail:[],hTrail:[],wTrail:[]};
+  }
   resetRunSim(); document.getElementById('bSimRst').onclick=resetRunSim;
+  document.getElementById('bHandover').onclick=()=>{
+    if(rs.hasWater){ rs.hasWater=false; rs.ffMaxJump=0; rs.noMaxJump=0; rs.noz=1.45; rs.novz=0; }
+    else { rs.hasWater=true; rs.hz=1.45; rs.hvz=0; rs.noz=1.45; rs.novz=0; }
+  };
+  document.getElementById('bHazard').onclick=()=>{
+    const hd=Math.atan2(rs.rvy,rs.rvx||1);
+    rs.hazardX=rs.hx+3.4*Math.cos(rs.hyaw||hd); rs.hazardY=rs.hy+3.4*Math.sin(rs.hyaw||hd);
+  };
 
   function stepAndRenderRun(dt){
-    rs.t+=dt; const vDes=runnerStopped?0:targetSpeed, hd=cTurn.checked?0.38*Math.sin(0.55*rs.t):0;
+    rs.t+=dt; const vDes=runnerStopped?0:targetSpeed, hd=cTurn.checked?0.36*Math.sin(0.55*rs.t):0;
     rs.rvx+=(vDes*Math.cos(hd)-rs.rvx)*Math.min(1,dt*3.5); rs.rvy+=(vDes*Math.sin(hd)-rs.rvy)*Math.min(1,dt*3.5); rs.rx+=rs.rvx*dt; rs.ry+=rs.rvy*dt;
+
     const dw=Math.hypot(rs.rx-rs.wx,rs.ry-rs.wy), byw=Math.atan2(rs.ry-rs.wy,rs.rx-rs.wx), ryw=Math.atan2(Math.sin(byw-rs.wyaw),Math.cos(byw-rs.wyaw));
     rs.wyaw+=2.2*ryw*dt; const wFx=Math.max(-0.9,Math.min(0.95,1.5*(dw-1.80)))*0.56;
     rs.wpr+=((wFx*0.22-0.51*Math.sin(rs.wp)-0.023*rs.wpr)/0.018)*dt; rs.wp+=rs.wpr*dt;
-    const wSpd=Math.hypot(rs.wvx,rs.wvy); rs.wvx+=((wFx*Math.cos(rs.wyaw)-0.36*rs.wvx)/0.44)*dt; rs.wvy+=((wFx*Math.sin(rs.wyaw)-0.36*rs.wvy)/0.44)*dt; rs.wx+=rs.wvx*dt; rs.wy+=rs.wvy*dt;
+    rs.wvx+=((wFx*Math.cos(rs.wyaw)-0.36*rs.wvx)/0.44)*dt; rs.wvy+=((wFx*Math.sin(rs.wyaw)-0.36*rs.wvy)/0.44)*dt; rs.wx+=rs.wvx*dt; rs.wy+=rs.wvy*dt;
 
-    const dh=Math.hypot(rs.rx-rs.hx,rs.ry-rs.hy), pr=rs.estDist+rs.estVel*dt, re=dh-pr;
-    rs.estDist=pr+0.45*re; rs.estVel+=(0.12/Math.max(0.005,dt))*re;
-    const hSpd=Math.hypot(rs.hvx,rs.hvy), estR=Math.max(-1,Math.min(4.5,hSpd+rs.estVel)), dSpd=estR+1.45*(rs.estDist-1.80)-0.25*rs.estVel;
-    let hCmd=Math.max(-0.95,Math.min(0.95,(0.17+0.08*Math.abs(dSpd))*dSpd/1.85+0.55*(dSpd-hSpd)));
-    if(rs.estDist<1.15){ hCmd=Math.min(hCmd,-0.45); rs.hMode='SAFETY_BRAKE'; } else rs.hMode=estR>1.8?'SPRINT_TRACK':'JOG_TRACK';
-    const byh=Math.atan2(rs.ry-rs.hy,rs.rx-rs.hx), ryh=Math.atan2(Math.sin(byh-rs.hyaw),Math.cos(byh-rs.hyaw));
-    rs.hyaw+=4.2*ryh*dt; const hFx=hCmd*1.85;
+    const rHd=Math.atan2(rs.rvy,rs.rvx||1e-4), lx=rs.rx+1.80*Math.cos(rHd), ly=rs.ry+1.80*Math.sin(rHd);
+    const ex=lx-rs.hx, ey=ly-rs.hy, hSpd=Math.hypot(rs.hvx,rs.hvy), dvx=rs.rvx+1.55*ex, dvy=rs.rvy+1.55*ey, dSpd=Math.hypot(dvx,dvy), dYaw=Math.atan2(dvy,dvx||1e-4);
+    rs.hyaw+=4.5*Math.atan2(Math.sin(dYaw-rs.hyaw),Math.cos(dYaw-rs.hyaw))*dt;
+    let hCmd=Math.max(-0.95,Math.min(0.95,(0.17+0.08*dSpd)*dSpd/1.85+0.55*(dSpd-hSpd)));
+    const gap=Math.hypot(rs.hx-rs.rx,rs.hy-rs.ry); if(runnerStopped&&gap<1.15) hCmd=-0.45;
+    const hFx=hCmd*1.85;
     rs.hpr+=((hFx*0.03-1.05*Math.sin(rs.hp)-0.042*rs.hpr)/0.022)*dt; rs.hp+=rs.hpr*dt;
     const dSc=0.17+0.08*hSpd; rs.hvx+=((hFx*Math.cos(rs.hyaw)-dSc*rs.hvx)/0.51)*dt; rs.hvy+=((hFx*Math.sin(rs.hyaw)-dSc*rs.hvy)/0.51)*dt; rs.hx+=rs.hvx*dt; rs.hy+=rs.hvy*dt;
 
+    const pkg=rs.hasWater?0.16:0.0, mv=0.42+pkg+0.09, bFf=(0.20+pkg*9.81)/2.60;
+    const hFf=Math.max(-1,Math.min(1,bFf+1.2*(1.45-rs.hz)-0.65*rs.hvz));
+    rs.hvz+=((hFf*2.60-0.20-pkg*9.81-0.45*rs.hvz)/mv)*dt; rs.hz=Math.max(0.2,rs.hz+rs.hvz*dt);
+    const bOld=(0.20+0.16*9.81)/2.60, hOld=Math.max(-1,Math.min(1,bOld+1.2*(1.45-rs.noz)-0.65*rs.novz));
+    rs.novz+=((hOld*2.60-0.20-pkg*9.81-0.45*rs.novz)/mv)*dt; rs.noz=Math.max(0.2,rs.noz+rs.novz*dt);
+    if(!rs.hasWater){ rs.ffMaxJump=Math.max(rs.ffMaxJump,Math.abs(rs.hz-1.45)); rs.noMaxJump=Math.max(rs.noMaxJump,Math.abs(rs.noz-1.45)); }
+
+    rs.hazardWarn=false;
+    if(rs.hazardX!==null){ if(Math.hypot(rs.hazardX-rs.hx,rs.hazardY-rs.hy)<3.6) rs.hazardWarn=true; if(rs.hazardX<rs.rx-4.0){rs.hazardX=null;rs.hazardY=null;} }
+
     rs.rTrail.push([rs.rx,rs.ry]); rs.hTrail.push([rs.hx,rs.hy]); rs.wTrail.push([rs.wx,rs.wy]);
-    if(rs.rTrail.length>260){ rs.rTrail.shift(); rs.hTrail.shift(); rs.wTrail.shift(); }
+    if(rs.rTrail.length>240){ rs.rTrail.shift(); rs.hTrail.shift(); rs.wTrail.shift(); }
 
     rCtx.fillStyle='#070b13'; rCtx.fillRect(0,0,runCanvas.width,runCanvas.height);
-    const topH=265, sc=56, camX=rs.rx-9.5, camY=rs.ry, tx=wx=>(wx-camX)*sc, ty=wy=>topH*0.5-(wy-camY)*sc;
+    const topH=260, sc=54, camX=rs.rx-5.8, camY=rs.ry, tx=wx=>(wx-camX)*sc, ty=wy=>topH*0.5-(wy-camY)*sc;
     rCtx.strokeStyle='#151e2e'; rCtx.lineWidth=1;
     for(let gx=Math.floor(camX);gx<Math.floor(camX)+18;gx++){ const px=tx(gx); rCtx.beginPath(); rCtx.moveTo(px,0); rCtx.lineTo(px,topH); rCtx.stroke(); }
     for(let gy=Math.floor(camY-3);gy<=Math.ceil(camY+3);gy++){ const py=ty(gy); rCtx.beginPath(); rCtx.moveTo(0,py); rCtx.lineTo(runCanvas.width,py); rCtx.stroke(); }
     const tr=(a,c,d=[])=>{ if(a.length<2)return; rCtx.save(); rCtx.strokeStyle=c; rCtx.lineWidth=2; rCtx.setLineDash(d); rCtx.beginPath(); rCtx.moveTo(tx(a[0][0]),ty(a[0][1])); for(let i=1;i<a.length;i++)rCtx.lineTo(tx(a[i][0]),ty(a[i][1])); rCtx.stroke(); rCtx.restore(); };
     tr(rs.rTrail,'#fbbf24',[5,4]); tr(rs.wTrail,'#f87171'); tr(rs.hTrail,'#34d399');
 
+    if(rs.hazardX!==null){
+      rCtx.fillStyle=rs.hazardWarn?'#f59e0b':'#64748b'; rCtx.beginPath(); rCtx.arc(tx(rs.hazardX),ty(rs.hazardY),11,0,Math.PI*2); rCtx.fill();
+      rCtx.fillStyle='#fef3c7'; rCtx.font='bold 11px sans-serif'; rCtx.fillText(rs.hazardWarn?'前方积水/路障! (已探测)':'前方路障',tx(rs.hazardX)-34,ty(rs.hazardY)-16);
+    }
+
     rCtx.fillStyle='#fbbf24'; rCtx.beginPath(); rCtx.arc(tx(rs.rx),ty(rs.ry),9,0,Math.PI*2); rCtx.fill();
-    rCtx.font='bold 12px sans-serif'; rCtx.fillText(`跑者 (${Math.hypot(rs.rvx,rs.rvy).toFixed(1)} m/s)`,tx(rs.rx)-36,ty(rs.ry)-14);
+    rCtx.font='bold 12px sans-serif'; rCtx.fillText(`跑者 (${Math.hypot(rs.rvx,rs.rvy).toFixed(1)} m/s)`,tx(rs.rx)-42,ty(rs.ry)-14);
     rCtx.save(); rCtx.translate(tx(rs.hx),ty(rs.hy)); rCtx.rotate(-rs.hyaw);
-    rCtx.fillStyle='rgba(52,211,153,0.16)'; rCtx.beginPath(); rCtx.moveTo(0,0); rCtx.arc(0,0,125,-0.82,0.82); rCtx.closePath(); rCtx.fill();
-    rCtx.fillStyle='#059669'; rCtx.strokeStyle='#f1f5f9'; rCtx.lineWidth=1.6; rCtx.beginPath(); rCtx.ellipse(0,0,22,10,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke(); rCtx.restore();
+    rCtx.fillStyle=rs.hazardWarn?'rgba(245,158,11,0.22)':'rgba(56,189,248,0.16)'; rCtx.beginPath(); rCtx.moveTo(0,0); rCtx.arc(0,0,150,-0.45,0.45); rCtx.closePath(); rCtx.fill();
+    rCtx.fillStyle='rgba(167,139,250,0.14)'; rCtx.beginPath(); rCtx.moveTo(0,0); rCtx.arc(0,0,110,Math.PI-0.65,Math.PI+0.65); rCtx.closePath(); rCtx.fill();
+    rCtx.fillStyle='#059669'; rCtx.strokeStyle='#f1f5f9'; rCtx.lineWidth=1.6; rCtx.beginPath(); rCtx.ellipse(0,0,22,10,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke();
+    if(rs.hasWater){ rCtx.fillStyle='#38bdf8'; rCtx.fillRect(-5,-5,10,10); }
+    rCtx.restore();
     rCtx.save(); rCtx.translate(tx(rs.wx),ty(rs.wy)); rCtx.rotate(-rs.wyaw); rCtx.fillStyle='#b91c1c'; rCtx.strokeStyle='#fca5a5'; rCtx.lineWidth=1.4; rCtx.beginPath(); rCtx.ellipse(0,0,18,10,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke(); rCtx.restore();
 
     rCtx.fillStyle='#0b111e'; rCtx.fillRect(0,topH,runCanvas.width,runCanvas.height-topH);
     rCtx.strokeStyle='#334155'; rCtx.beginPath(); rCtx.moveTo(0,topH); rCtx.lineTo(runCanvas.width,topH); rCtx.stroke();
-    const flY=415; rCtx.strokeStyle='#475569'; rCtx.beginPath(); rCtx.moveTo(0,flY); rCtx.lineTo(runCanvas.width,flY); rCtx.stroke();
+    const flY=420, zToY=z=>flY-z*55; rCtx.strokeStyle='#475569'; rCtx.beginPath(); rCtx.moveTo(0,flY); rCtx.lineTo(runCanvas.width,flY); rCtx.stroke();
     const rpx=tx(rs.rx); rCtx.strokeStyle='#fbbf24'; rCtx.lineWidth=5; rCtx.beginPath(); rCtx.moveTo(rpx,flY); rCtx.lineTo(rpx,flY-78); rCtx.stroke();
     rCtx.fillStyle='#fbbf24'; rCtx.beginPath(); rCtx.arc(rpx,flY-90,9,0,Math.PI*2); rCtx.fill();
-    const ds=(wx,pr,c,lb)=>{ const bx=tx(wx), by=335; rCtx.save(); rCtx.translate(bx,by); rCtx.rotate(-pr*1.5); rCtx.fillStyle=c; rCtx.strokeStyle='#f1f5f9'; rCtx.lineWidth=1.5; rCtx.beginPath(); rCtx.ellipse(0,0,26,11,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke(); rCtx.restore(); rCtx.fillStyle=c; rCtx.font='11px sans-serif'; rCtx.fillText(lb,bx-22,by-20); };
-    ds(rs.wx,rs.wp,'#ef4444',`原版 ${(rs.wp*180/Math.PI).toFixed(1)}°`);
-    ds(rs.hx,rs.hp,'#10b981',`混动 ${(rs.hp*180/Math.PI).toFixed(1)}°`);
+
+    if(!rs.hasWater){
+      const gx=tx(rs.hx), gy=zToY(rs.noz); rCtx.save(); rCtx.translate(gx,gy); rCtx.strokeStyle='rgba(244,63,94,0.75)'; rCtx.setLineDash([4,3]); rCtx.lineWidth=1.6;
+      rCtx.beginPath(); rCtx.ellipse(0,0,26,11,0,0,Math.PI*2); rCtx.stroke(); rCtx.restore();
+      rCtx.fillStyle='#fda4af'; rCtx.font='11px sans-serif'; rCtx.fillText(`无取水补偿弹飞 +${(rs.noz-1.45).toFixed(2)}m`,gx-38,gy-16);
+    }
+    const bx=tx(rs.hx), by=zToY(rs.hz); rCtx.save(); rCtx.translate(bx,by); rCtx.rotate(-rs.hp*1.5);
+    rCtx.fillStyle='#10b981'; rCtx.strokeStyle='#f1f5f9'; rCtx.lineWidth=1.5; rCtx.beginPath(); rCtx.ellipse(0,0,26,11,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke();
+    if(rs.hasWater){ rCtx.fillStyle='#38bdf8'; rCtx.fillRect(-5,11,10,14); }
+    rCtx.restore();
+    rCtx.fillStyle='#34d399'; rCtx.font='11px sans-serif'; rCtx.fillText(`领航稳态 ${(rs.hp*180/Math.PI).toFixed(1)}°`,bx-30,by-16);
+    const ox=tx(rs.wx), oy=zToY(1.45); rCtx.save(); rCtx.translate(ox,oy); rCtx.rotate(-rs.wp*1.5);
+    rCtx.fillStyle='#ef4444'; rCtx.strokeStyle='#fca5a5'; rCtx.lineWidth=1.4; rCtx.beginPath(); rCtx.ellipse(0,0,22,10,0,0,Math.PI*2); rCtx.fill(); rCtx.stroke(); rCtx.restore();
 
     document.getElementById('kHybSpd').textContent=hSpd.toFixed(2)+' m/s';
-    document.getElementById('kHybDist').textContent=dh.toFixed(2)+' m';
+    document.getElementById('kHybDist').textContent=gap.toFixed(2)+' m';
     document.getElementById('kHybPitch').textContent=(rs.hp*180/Math.PI).toFixed(1)+'°';
-    document.getElementById('kHybMode').textContent=rs.hMode;
-    document.getElementById('kOldSpd').textContent=wSpd.toFixed(2)+' m/s';
+    document.getElementById('kWaterState').textContent=rs.hasWater?'挂载中 (160g)':'已递出 (空机稳态)';
+    document.getElementById('kAltJump').textContent=rs.ffMaxJump.toFixed(2)+' m';
+    document.getElementById('kHazardState').textContent=rs.hazardWarn?'⚠ 发现前方路障!':'前方通畅';
     document.getElementById('kOldDist').textContent=dw.toFixed(2)+' m';
     document.getElementById('kOldPitch').textContent=(rs.wp*180/Math.PI).toFixed(1)+'°';
+    document.getElementById('kNoFfJump').textContent=rs.hasWater?'未触发':`+${rs.noMaxJump.toFixed(2)} m (弹飞!)`;
   }
 
   let lt=performance.now();
