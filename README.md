@@ -4,6 +4,8 @@
 
 ![追跑对比动图](docs/running_follower_demo.gif)
 
+![三维部件拆解动图](docs/runner_exploded_view.gif)
+
 ![动力学与距离跟踪对比曲线](docs/running_benchmark.png)
 
 ## 为什么选“软体混动气艇”，而不是四旋翼无人机？
