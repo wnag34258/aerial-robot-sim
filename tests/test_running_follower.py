@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
-from sim.runner_dynamics import HybridRunnerBlimp6DOF  # noqa: E402
+from sim.runner_dynamics import HybridRunnerBlimp6DOF, RunnerBlimpConfig  # noqa: E402
 from tracker.predictive_servo import AdaptiveZVShaper, PredictiveRunnerServo  # noqa: E402
 
 
@@ -65,6 +65,40 @@ class TestRunningFollower(unittest.TestCase):
         self.assertLess(abs(mean_dist - 1.80), 0.35)
         self.assertGreater(min_dist, 0.75)  # 跑者急停时保证不追尾
         self.assertLess(max_pitch_deg, 8.0) # 共线侧翼布局压低急加速抬头角
+
+    def test_mid_run_water_handover_prevents_altitude_jump(self) -> None:
+        """验证跑者在 2.8 m/s 奔跑途中取走 160g 软水袋瞬间，气艇不会因浮力突变弹飞。"""
+        # 空机近中性浮力配置（气囊托举 400g / 420g，矢量涵道托举剩余 20g + 160g 饮水袋）
+        cfg = RunnerBlimpConfig(
+            mass_kg=0.420, buoyancy_kg=0.400, net_buoyancy_n=-0.20, max_heave_thrust_n=2.60
+        )
+        plant_ff = HybridRunnerBlimp6DOF(cfg)
+        plant_no_ff = HybridRunnerBlimp6DOF(cfg)
+        dt = 0.01
+        handover_t = 4.0
+
+        max_jump_ff = 0.0
+        max_jump_no_ff = 0.0
+        for k in range(int(8.0 / dt)):
+            t = k * dt
+            payload = 0.160 if t < handover_t else 0.0
+            # 有取水前馈：检测到挂载释放后立即撤销 160g 垂直托举偏置
+            bias_ff = (0.20 + payload * 9.81) / cfg.max_heave_thrust_n
+            h_ff = bias_ff + 1.2 * (1.45 - plant_ff.z) - 0.65 * plant_ff.vz
+            # 无取水前馈：仍保留原有的载水静态偏置，仅靠高度反馈慢速拉回
+            bias_old = (0.20 + 0.160 * 9.81) / cfg.max_heave_thrust_n
+            h_no_ff = bias_old + 1.2 * (1.45 - plant_no_ff.z) - 0.65 * plant_no_ff.vz
+
+            plant_ff.step(0.55, h_ff, 0.0, dt, wind_torque_pitch=0.008 * math.sin(2.1 * t), extra_payload_kg=payload)
+            plant_no_ff.step(0.55, h_no_ff, 0.0, dt, wind_torque_pitch=0.008 * math.sin(2.1 * t), extra_payload_kg=payload)
+
+            if t >= handover_t:
+                max_jump_ff = max(max_jump_ff, abs(plant_ff.z - 1.45))
+                max_jump_no_ff = max(max_jump_no_ff, abs(plant_no_ff.z - 1.45))
+
+        print(f"\n[Water Handover] Peak alt jump w/o ff={max_jump_no_ff:.2f}m -> w/ release ff={max_jump_ff:.2f}m")
+        self.assertLess(max_jump_ff, 0.15)
+        self.assertGreater(max_jump_no_ff, 0.45)
 
 
 if __name__ == "__main__":

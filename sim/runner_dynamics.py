@@ -69,13 +69,16 @@ class HybridRunnerBlimp6DOF:
         yaw_cmd: float,
         dt: float,
         wind_torque_pitch: float = 0.0,
+        extra_payload_kg: float = 0.0,
     ) -> None:
         surge_cmd = clamp(surge_cmd, -1.0, 1.0)
         heave_cmd = clamp(heave_cmd, -1.0, 1.0)
         yaw_cmd = clamp(yaw_cmd, -1.0, 1.0)
+        extra_payload_kg = max(0.0, extra_payload_kg)
 
         f_surge = surge_cmd * self.cfg.max_surge_thrust_n
-        f_heave = heave_cmd * self.cfg.max_heave_thrust_n + self.cfg.net_buoyancy_n
+        # 若携带饮水补给袋（extra_payload_kg > 0），需由矢量涵道垂直分量托举其重力
+        f_heave = heave_cmd * self.cfg.max_heave_thrust_n + self.cfg.net_buoyancy_n - extra_payload_kg * 9.81
         tau_yaw = yaw_cmd * self.cfg.max_yaw_torque_nm
 
         # 俯仰单摆动力学：水平推力乘以垂直偏心臂长产生俯仰扰动力矩
@@ -96,8 +99,8 @@ class HybridRunnerBlimp6DOF:
         self.yaw_rate += ((tau_yaw - self.cfg.drag_yaw * self.yaw_rate) / self.cfg.inertia_yaw) * dt
         self.yaw += self.yaw_rate * dt
 
-        # 计入空气附加质量与高速段一次+二次混合空气阻力
-        m_eff = self.cfg.mass_kg + self.cfg.added_mass_kg
+        # 计入空气附加质量、饮水负载质量与高速段一次+二次混合空气阻力
+        m_eff = self.cfg.mass_kg + extra_payload_kg + self.cfg.added_mass_kg
         v_xy = math.hypot(self.vx, self.vy)
         drag_scale = self.cfg.drag_xy + 0.08 * v_xy
         ax = (f_surge * math.cos(self.yaw) - drag_scale * self.vx) / m_eff
