@@ -31,6 +31,7 @@
 * `sim/generate_running_gif.py`：生成 `2.8 m/s` 追跑动图与基准对比曲线
 * `tests/test_running_follower.py`：包含“弯道追跑+急停”与“途中取水瞬态高度抑制”两项自动化测试
 * `docs/interactive_runner.html`：离线浏览器交互 3D 拆解与参数仿真网页
+* `architecture_works/`：本科大一建筑学时期的平面构成、立体切片模型与徒手钢笔画作业
 
 ```bash
 pip install -r requirements.txt
@@ -39,3 +40,16 @@ python sim/generate_running_gif.py
 ```
 
 说明：目前手头暂无实体器材，以上部分均停留在物理建模、Python 闭环仿真与结构配重阶段；前方路况视觉识别、挂载释放机构实测以及户外真人跑步实验将在后续硬件阶段展开。
+
+---
+
+## 本科建筑学时期基础作品（空间构型与手工训练）
+
+大一就读建筑学期间的空间构成、材质肌理表现与手工模型制作练习，也是后续考虑空中交互装置造型、比例与人机尺度感的起点：
+
+1. **立体构成（瓦楞纸切片与木框空间模型）**  
+   ![立体构成切片模型](architecture_works/3d_layered_spatial_model.jpg)
+2. **平面构成（圣约翰·巴蒂斯塔教堂黑白空间对比分析）**  
+   ![平面构成分析图](architecture_works/2d_composition_mario_botta.jpg)
+3. **钢笔画徒手练习（线条排线、植物与空间透视肌理）**  
+   ![钢笔画徒手练习](architecture_works/freehand_pen_sketching.jpg)
